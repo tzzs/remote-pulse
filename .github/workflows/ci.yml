@@ -16,6 +16,20 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      # release-please derives the version bump and CHANGELOG from the commit
+      # message on main, which for this repo is the PR title (squash merge).
+      # Enforcing it here is cheaper than documenting the rule and hoping.
+      - name: PR title follows Conventional Commits
+        if: github.event_name == 'pull_request'
+        env:
+          PR_TITLE: ${{ github.event.pull_request.title }}
+        run: |
+          if ! printf '%s' "$PR_TITLE" | grep -Eq '^(feat|fix|perf|refactor|docs|test|build|ci|chore|revert)(\([^)]+\))?!?: .+'; then
+            echo "PR title must be a Conventional Commit, e.g. 'feat: add disk line to the trend chart'"
+            echo "got: $PR_TITLE"
+            exit 1
+          fi
+
       - uses: actions/setup-node@v4
         with:
           node-version: 24
